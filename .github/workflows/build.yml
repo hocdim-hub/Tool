@@ -22,7 +22,92 @@ jobs:
           printf "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }\nrootProject.name = \"Tool-Thamgia-Android\"\ninclude ':app'\n" > settings.gradle
           printf "plugins { id 'com.android.application' version '8.7.3' apply false; id 'org.jetbrains.kotlin.android' version '1.9.24' apply false }\n" > build.gradle
           printf "plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }\nandroid { namespace 'com.appleok.thamgia'; compileSdk 34; defaultConfig { applicationId 'com.appleok.thamgia'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }; compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }\ndependencies { implementation 'androidx.appcompat:appcompat:1.6.1'; implementation 'com.google.android.material:material:1.12.0'; implementation 'androidx.core:core-ktx:1.12.0' }\n" > app/build.gradle
-          printf "tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { kotlinOptions.jvmTarget = \"17\"; kotlinOptions.freeCompilerArgs += \"-Xbreak-continue-in-inline-lambdas\" }\n" >> app/build.gradle
+          printf "tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { kotlinOptions.jvmTarget = \"17\" }\n" >> app/build.gradle
+          rm -rf app/src/main/java/com/ttg
+          mkdir -p app/src/main/java/com/appleok/thamgia
+          rm -rf app/src/main/res/layout app/src/main/res/values
+          mkdir -p app/src/main/res/layout app/src/main/res/values app/src/main/res/xml
+          cat > app/src/main/java/com/appleok/thamgia/MainActivity.kt <<'KT'
+          package com.appleok.thamgia
+          import android.content.Intent
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.widget.Button
+          import android.widget.TextView
+          import androidx.appcompat.app.AppCompatActivity
+          class MainActivity : AppCompatActivity() {
+            override fun onCreate(savedInstanceState: Bundle?) {
+              super.onCreate(savedInstanceState)
+              setContentView(R.layout.activity_main)
+              findViewById<TextView>(R.id.tvStatus).text = "Bam Bat dau roi cap quyen Accessibility"
+              findViewById<Button>(R.id.btnStart).setOnClickListener {
+                ClickService.running = true
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+              }
+              findViewById<Button>(R.id.btnStop).setOnClickListener { ClickService.running = false }
+            }
+          }
+          KT
+          cat > app/src/main/java/com/appleok/thamgia/ClickService.kt <<'KT'
+          package com.appleok.thamgia
+          import android.accessibilityservice.AccessibilityService
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
+          class ClickService : AccessibilityService() {
+            companion object { @Volatile var running = false }
+            override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+              if (!running) return
+              val root = rootInActiveWindow ?: return
+              clickText(root, "Tham gia")
+              clickText(root, "Tham Gia")
+            }
+            private fun clickText(node: AccessibilityNodeInfo, text: String): Boolean {
+              for (i in 0 until node.childCount) {
+                val c = node.getChild(i) ?: continue
+                if (clickText(c, text)) return true
+              }
+              val t = node.text?.toString() ?: return false
+              if (t.contains(text) && node.isClickable) { node.performAction(AccessibilityNodeInfo.ACTION_CLICK); return true }
+              if (t.contains(text)) { var p = node.parent; while (p != null) { if (p.isClickable) { p.performAction(AccessibilityNodeInfo.ACTION_CLICK); return true }; p = p.parent } }
+              return false
+            }
+            override fun onInterrupt() {}
+          }
+          KT
+          cat > app/src/main/AndroidManifest.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:allowBackup="true" android:label="Tool Tham Gia" android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+              </activity>
+              <service android:name=".ClickService" android:exported="false" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+                <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service" />
+              </service>
+            </application>
+          </manifest>
+          XML
+          cat > app/src/main/res/xml/accessibility_service.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged" android:accessibilityFeedbackType="feedbackGeneric" android:canRetrieveWindowContent="true" android:description="@string/app_name" />
+          XML
+          cat > app/src/main/res/layout/activity_main.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="24dp" android:gravity="center">
+            <TextView android:id="@+id/tvStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="18sp" android:text="Tool Tham Gia" />
+            <Button android:id="@+id/btnStart" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Bat dau - Cap quyen" />
+            <Button android:id="@+id/btnStop" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Dung" />
+          </LinearLayout>
+          XML
+          cat > app/src/main/res/values/strings.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources><string name="app_name">Tool Tham Gia</string></resources>
+          XML
+          cat > app/src/main/res/values/themes.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources><style name="Theme.AppCompat.Light.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar" /></resources>
+          XML
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
