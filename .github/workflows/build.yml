@@ -25,7 +25,7 @@ jobs:
           printf "tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { kotlinOptions.jvmTarget = \"17\" }\n" >> app/build.gradle
           rm -rf app/src/main/java/com/ttg
           mkdir -p app/src/main/java/com/appleok/thamgia
-          rm -rf app/src/main/res/layout app/src/main/res/values
+          rm -rf app/src/main/res
           mkdir -p app/src/main/res/layout app/src/main/res/values app/src/main/res/xml
           cat > app/src/main/java/com/appleok/thamgia/MainActivity.kt <<'KT'
           package com.appleok.thamgia
@@ -90,7 +90,7 @@ jobs:
           XML
           cat > app/src/main/res/xml/accessibility_service.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
-          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged" android:accessibilityFeedbackType="feedbackGeneric" android:canRetrieveWindowContent="true" android:description="@string/app_name" />
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged" android:accessibilityFeedbackType="feedbackGeneric" android:canRetrieveWindowContent="true" android:description="@string/accessibility_description" />
           XML
           cat > app/src/main/res/layout/activity_main.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
@@ -102,7 +102,11 @@ jobs:
           XML
           cat > app/src/main/res/values/strings.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
-          <resources><string name="app_name">Tool Tham Gia</string></resources>
+          <resources><string name="app_name">Tool Tham Gia</string><string name="accessibility_description">Tool tu dong bam nut Tham gia</string></resources>
+          XML
+          cat > app/src/main/res/values/colors.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources><color name="card_bg">#FFFFFF</color><color name="card_border">#CCCCCC</color><color name="console_bg">#111111</color><color name="emerald">#10B981</color></resources>
           XML
           cat > app/src/main/res/values/themes.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
